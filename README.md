@@ -26,7 +26,7 @@
 ## 👨‍💻 About Me
 - 🎓 I'm pursuing a Bachelor's degree in Computer Science.
 
-- 🔭 I’m currently working on **AWS, React, React Native, Nodejs, Firebase**
+- 🔭 I’m currently working with **AWS, React, React Native, Nodejs, Firebase**
 
 - 📚 I have experience in backend development using **Express** and **MongoDB** as a database.
 
