@@ -10,28 +10,53 @@ permissions:
 
 jobs:
   update-readme:
-    name: WakaReadme DevMetrics
+    name: Update WakaTime stats in README
     runs-on: ubuntu-latest
     steps:
-      - uses: athul/waka-readme@master # do NOT replace with anything else
-        with:
-          WAKATIME_API_KEY: ${{ secrets.WAKATIME_API_KEY }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          API_BASE_URL: https://wakatime.com/api
-          REPOSITORY: Jhonatan-calle/Jhonatan-calle
-          SHOW_TITLE: false
-          SECTION_NAME: waka
-          BLOCKS: "░▒▓█"
-          CODE_LANG: txt
-          TIME_RANGE: last_7_days
-          LANG_COUNT: 8
-          SHOW_TIME: true
-          SHOW_TOTAL: true
-          SHOW_MASKED_TIME: false
-          STOP_AT_OTHER: false
-          IGNORED_LANGUAGES: YAML JSON TOML
-          COMMIT_MESSAGE: Updated waka-readme graph with new metrics
-          TARGET_BRANCH: main
-          TARGET_PATH: README.md
-          COMMITTER_NAME: GitHubActionBot
-          COMMITTER_EMAIL: action-bot@github.com
+      - uses: actions/checkout@v4
+
+      - name: Update waka section from public WakaTime share
+        run: |
+          python3 - <<'PY'
+          import json, re, urllib.request
+          from pathlib import Path
+
+          url = "https://wakatime.com/share/@JhonatanCalle/29b5820c-9d5e-48c3-ba4e-66490ea365fe.json?callback=wakaAllTime"
+          req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+          raw = urllib.request.urlopen(req, timeout=30).read().decode().strip()
+          payload = json.loads(raw[raw.index("(") + 1 : raw.rindex(",")])
+          data = payload["data"]
+          total = data["grand_total"]["human_readable_total"]
+          best = data["best_day"]["text"]
+
+          section = (
+              "<!--START_SECTION:waka-->\n"
+              f"**All-time coding time:** {total} · **Best day:** {best}\n\n"
+              '[![WakaTime](https://wakatime.com/badge/user/0e911ba4-2359-423e-8d23-296e7236196b.svg?style=for-the-badge)](https://wakatime.com/@0e911ba4-2359-423e-8d23-296e7236196b)\n'
+              "<!--END_SECTION:waka-->"
+          )
+          path = Path("README.md")
+          text = path.read_text()
+          updated, n = re.subn(
+              r"<!--START_SECTION:waka-->[\s\S]*?<!--END_SECTION:waka-->",
+              lambda _: section,
+              text,
+          )
+          if n != 1:
+              raise SystemExit("WakaTime markers not found in README.md")
+          if updated != text:
+              path.write_text(updated)
+              print(f"Updated WakaTime section: {total}, best day {best}")
+          else:
+              print("WakaTime section already up to date")
+          PY
+
+      - name: Commit changes
+        run: |
+          if ! git diff --quiet README.md; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add README.md
+            git commit -m "Update WakaTime stats in README"
+            git push
+          fi
